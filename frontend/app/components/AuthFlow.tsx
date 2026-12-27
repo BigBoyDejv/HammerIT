@@ -235,7 +235,7 @@ export default function AuthFlow({
     const height = canvas?.clientHeight || 720;
     const p = physicsRef.current;
     const isDesktop =
-      typeof window !== "undefined" && window.innerWidth >= 1024;
+      typeof window !== "undefined" && window.innerWidth >= 768;
 
     const pushSpark = (spark: Spark) => {
       if (p.sparks.length < 90) {
@@ -265,7 +265,8 @@ export default function AuthFlow({
     }
 
     if (isDesktop) {
-      const seamBaseX = width * 0.52 - 64;
+      const leftRatio = width >= 1280 ? 0.52 : width >= 1024 ? 0.5 : 0.46;
+      const seamBaseX = width * leftRatio - 64;
       const { xTop, xBot } = computeVCutX(p.modePos);
 
       if (kind === "seam") {
@@ -654,7 +655,7 @@ export default function AuthFlow({
         if (p.ambientAcc > 0.36 && p.sparks.length < 40) {
           p.ambientAcc = 0;
           const isDesktop =
-            typeof window !== "undefined" && window.innerWidth >= 1024;
+            typeof window !== "undefined" && window.innerWidth >= 768;
           p.sparks.push({
             x: isDesktop
               ? w * (0.18 + Math.random() * 0.3)
@@ -832,11 +833,11 @@ export default function AuthFlow({
   ).toFixed(1)},450 ${initialVCutX.xBot.toFixed(1)},900`;
 
   return (
-    <div className="min-h-dvh w-full bg-carbon-steel sm:py-6 sm:px-4 lg:p-0 flex flex-col sm:justify-center lg:block">
+    <div className="min-h-dvh w-full bg-carbon-steel sm:py-6 sm:px-4 md:p-0 flex flex-col sm:justify-center md:block">
       <div
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        className="min-h-dvh w-full max-w-[430px] mx-auto bg-carbon-steel flex flex-col relative overflow-hidden sm:min-h-[min(780px,calc(100dvh-3rem))] sm:rounded-[12px] sm:border sm:border-dark-outline sm:shadow-2xl lg:max-w-none lg:mx-0 lg:min-h-dvh lg:rounded-none lg:border-0 lg:shadow-none lg:flex-row"
+        className="min-h-dvh w-full max-w-[430px] mx-auto bg-carbon-steel flex flex-col relative overflow-hidden sm:min-h-[min(780px,calc(100dvh-3rem))] sm:rounded-[12px] sm:border sm:border-dark-outline sm:shadow-2xl md:max-w-none md:mx-0 md:min-h-dvh md:rounded-none md:border-0 md:shadow-none md:flex-row"
       >
         {/* Full-card Welding Sparks Canvas Overlay */}
         <canvas
@@ -852,13 +853,13 @@ export default function AuthFlow({
           aria-hidden={isRegister}
           tabIndex={isSplash || isRegister ? -1 : 0}
           className={cn(
-            "z-30 flex items-center gap-2 rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-craft-amber origin-center transition-[top,left,transform,opacity] duration-[680ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "z-40 flex items-center gap-2 rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-craft-amber origin-center transition-[top,left,transform,opacity] duration-[680ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
             "absolute",
             isSplash
               ? "top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 scale-[1.45] opacity-100 pointer-events-none"
               : isRegister
-                ? "top-8 left-6 lg:top-10 lg:left-12 xl:left-16 translate-x-[-16px] translate-y-0 scale-100 opacity-0 pointer-events-none"
-                : "top-8 left-6 lg:top-10 lg:left-12 xl:left-16 translate-x-0 translate-y-0 scale-100 opacity-100",
+                ? "top-8 left-6 md:top-8 md:left-8 lg:top-10 lg:left-12 xl:left-16 translate-x-[-16px] translate-y-0 scale-100 opacity-0 pointer-events-none"
+                : "top-8 left-6 md:top-8 md:left-8 lg:top-10 lg:left-12 xl:left-16 translate-x-0 translate-y-0 scale-100 opacity-100",
           )}
         >
           <div
@@ -875,7 +876,7 @@ export default function AuthFlow({
         {/* Left / Top Dark Architectural Header */}
         <header
           className={cn(
-            "relative bg-carbon-steel pt-8 pb-[76px] px-6 flex flex-col justify-between overflow-hidden transition-[height] duration-[620ms] ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0 lg:w-[52%] lg:h-auto lg:min-h-dvh lg:pt-10 lg:pb-12 lg:pl-12 xl:pl-16 lg:pr-28",
+            "relative bg-carbon-steel pt-8 pb-[76px] px-6 flex flex-col justify-between overflow-hidden transition-[height] duration-[620ms] ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0 md:w-[46%] lg:w-[50%] xl:w-[52%] md:h-auto md:min-h-dvh md:pt-8 md:pb-10 lg:pt-10 lg:pb-12 md:pl-8 lg:pl-12 xl:pl-16 md:pr-20 lg:pr-24 xl:pr-28",
             isRegister ? "h-[278px]" : "h-[348px]",
           )}
         >
@@ -1003,8 +1004,14 @@ export default function AuthFlow({
             </svg>
           </div>
 
+          {/* Subtle left-side readability scrim on tablet/desktop */}
+          <div
+            aria-hidden="true"
+            className="hidden md:block absolute inset-0 z-[5] pointer-events-none bg-gradient-to-r from-carbon-steel/80 via-carbon-steel/35 to-transparent"
+          />
+
           {/* Top Bar Controls (Left: Back in register, Right: Replay + home icon) */}
-          <div className="relative z-30 flex items-center justify-between min-h-[36px]">
+          <div className="relative z-30 flex items-center justify-between min-h-[36px] pointer-events-none">
             <button
               type="button"
               onClick={() => switchMode("login")}
@@ -1013,7 +1020,7 @@ export default function AuthFlow({
               className={cn(
                 "h-9 inline-flex items-center gap-1.5 text-[14px] font-medium text-light-surface hover:text-craft-amber rounded-[6px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-craft-amber transition-all duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer whitespace-nowrap",
                 isRegister && isReady
-                  ? "opacity-100 translate-x-0"
+                  ? "opacity-100 translate-x-0 pointer-events-auto"
                   : "opacity-0 translate-x-3 pointer-events-none",
               )}
             >
@@ -1025,7 +1032,7 @@ export default function AuthFlow({
               className={cn(
                 "flex items-center gap-2 transition-all duration-[480ms] ease-[cubic-bezier(0.22,1,0.36,1)] delay-[140ms]",
                 isReady
-                  ? "opacity-100 translate-y-0"
+                  ? "opacity-100 translate-y-0 pointer-events-auto"
                   : "opacity-0 -translate-y-2 pointer-events-none",
               )}
             >
@@ -1054,27 +1061,27 @@ export default function AuthFlow({
           {/* Cross-fading Header Titles + Desktop Role Highlights */}
           <div
             className={cn(
-              "relative z-10 flex flex-col gap-2 lg:gap-8 max-w-[310px] lg:max-w-[460px] transition-[opacity,transform] duration-[620ms] ease-[cubic-bezier(0.22,1,0.36,1)] delay-[100ms]",
+              "relative z-10 flex flex-col gap-2 md:gap-6 lg:gap-8 max-w-[310px] md:max-w-[360px] lg:max-w-[460px] transition-[opacity,transform] duration-[620ms] ease-[cubic-bezier(0.22,1,0.36,1)] delay-[100ms]",
               isReady
                 ? "opacity-100 translate-y-0"
                 : "opacity-0 translate-y-6 pointer-events-none",
             )}
           >
-            <div className="relative h-[82px] lg:h-[136px]">
+            <div className="relative h-[82px] md:h-[116px] lg:h-[136px]">
               {/* Login headline */}
               <div
                 aria-hidden={isRegister}
                 className={cn(
-                  "absolute inset-x-0 bottom-0 flex flex-col gap-1 lg:gap-3 transition-[opacity,transform] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
+                  "absolute inset-x-0 bottom-0 flex flex-col gap-1 md:gap-2.5 lg:gap-3 transition-[opacity,transform] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
                   isRegister
                     ? "opacity-0 -translate-y-4 pointer-events-none"
                     : "opacity-100 translate-y-0",
                 )}
               >
-                <h1 className="font-display text-[28px] leading-[34px] lg:text-[42px] xl:text-[48px] lg:leading-[1.08] tracking-[-0.025em] font-bold text-light-surface text-balance">
+                <h1 className="font-display text-[28px] leading-[34px] md:text-[34px] lg:text-[42px] xl:text-[48px] md:leading-[1.1] lg:leading-[1.08] tracking-[-0.025em] font-bold text-light-surface text-balance">
                   Vitajte späť
                 </h1>
-                <p className="text-[15px] leading-[22px] lg:text-[17px] lg:leading-[26px] text-dark-on-surface-variant text-pretty">
+                <p className="text-[15px] leading-[22px] lg:text-[17px] md:leading-[23px] lg:leading-[26px] text-dark-on-surface-variant text-pretty">
                   Prihláste sa do svojho účtu Majstruj.
                 </p>
               </div>
@@ -1083,23 +1090,23 @@ export default function AuthFlow({
               <div
                 aria-hidden={!isRegister}
                 className={cn(
-                  "absolute inset-x-0 bottom-0 flex flex-col gap-1 lg:gap-3 transition-[opacity,transform] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
+                  "absolute inset-x-0 bottom-0 flex flex-col gap-1 md:gap-2.5 lg:gap-3 transition-[opacity,transform] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
                   isRegister
                     ? "opacity-100 translate-y-0"
                     : "opacity-0 translate-y-4 pointer-events-none",
                 )}
               >
-                <h1 className="font-display text-[28px] leading-[34px] lg:text-[42px] xl:text-[48px] lg:leading-[1.08] tracking-[-0.025em] font-bold text-light-surface text-balance">
+                <h1 className="font-display text-[28px] leading-[34px] md:text-[34px] lg:text-[42px] xl:text-[48px] md:leading-[1.1] lg:leading-[1.08] tracking-[-0.025em] font-bold text-light-surface text-balance">
                   Vytvoriť účet
                 </h1>
-                <p className="text-[15px] leading-[22px] lg:text-[17px] lg:leading-[26px] text-dark-on-surface-variant text-pretty">
+                <p className="text-[15px] leading-[22px] lg:text-[17px] md:leading-[23px] lg:leading-[26px] text-dark-on-surface-variant text-pretty">
                   Začnite zadávať dopyty alebo získavať zákazky.
                 </p>
               </div>
             </div>
 
             {/* Desktop-only role-synced highlights */}
-            <div className="hidden lg:block relative min-h-[112px]">
+            <div className="hidden md:block relative min-h-[112px]">
               <ul
                 aria-hidden={role !== "homeowner"}
                 className={cn(
@@ -1139,7 +1146,7 @@ export default function AuthFlow({
           {/* Desktop-only bottom legal bar on left dark panel */}
           <div
             className={cn(
-              "hidden lg:flex relative z-10 items-center justify-between gap-4 pt-6 border-t border-dark-outline text-[12px] text-dark-on-surface-variant transition-opacity duration-500 delay-[200ms]",
+              "hidden md:flex relative z-10 items-center justify-between gap-4 pt-5 lg:pt-6 border-t border-dark-outline text-[12px] text-dark-on-surface-variant transition-opacity duration-500 delay-[200ms]",
               isReady ? "opacity-100" : "opacity-0 pointer-events-none",
             )}
           >
@@ -1164,15 +1171,15 @@ export default function AuthFlow({
         {/* Rising (mobile) / Sliding-from-right (desktop) White Form Sheet + 64px 2-Layer Hydraulic Cut */}
         <div
           className={cn(
-            "relative z-10 -mt-16 lg:mt-0 flex-1 lg:w-[48%] lg:min-h-dvh lg:bg-light-surface flex flex-col transition-transform duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "relative z-10 -mt-16 md:mt-0 flex-1 md:w-[54%] lg:w-[50%] xl:w-[48%] md:min-h-dvh md:bg-light-surface flex flex-col transition-transform duration-[700ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
             isSplash
-              ? "translate-y-full lg:translate-y-0 lg:translate-x-[calc(100%+64px)]"
-              : "translate-y-0 lg:translate-x-0",
+              ? "translate-y-full md:translate-y-0 md:translate-x-[calc(100%+64px)]"
+              : "translate-y-0 md:translate-x-0",
           )}
         >
           {/* Mobile Horizontal 64px Hydraulic Diagonal Cut */}
           <div
-            className="lg:hidden w-full bg-transparent leading-none -mb-px overflow-visible"
+            className="md:hidden w-full bg-transparent leading-none -mb-px overflow-visible"
             aria-hidden="true"
           >
             <svg
@@ -1236,7 +1243,7 @@ export default function AuthFlow({
 
           {/* Desktop Vertical 64px Hydraulic Diagonal Cut */}
           <div
-            className="hidden lg:block absolute top-0 bottom-0 -left-16 w-16 h-full pointer-events-none z-10 overflow-visible"
+            className="hidden md:block absolute top-0 bottom-0 -left-16 w-16 h-full pointer-events-none z-10 overflow-visible"
             aria-hidden="true"
           >
             <svg
@@ -1299,8 +1306,8 @@ export default function AuthFlow({
           </div>
 
           {/* Crisp White Form Sheet */}
-          <main className="flex-1 bg-light-surface px-6 pt-2 pb-8 flex flex-col justify-between lg:justify-center lg:px-10 xl:px-14 lg:py-12">
-            <div className="w-full lg:max-w-[420px] lg:mx-auto flex-1 lg:flex-none flex flex-col justify-between gap-6">
+          <main className="flex-1 bg-light-surface px-6 pt-2 pb-8 flex flex-col justify-between md:justify-center md:px-8 lg:px-10 xl:px-14 md:py-8 lg:py-10 xl:py-12">
+            <div className="w-full md:max-w-[420px] md:mx-auto flex-1 md:flex-none flex flex-col justify-between gap-6">
             <div className="flex flex-col gap-4">
               {/* Segmented Role Switcher (cascade 1) */}
               <div
@@ -1331,7 +1338,7 @@ export default function AuthFlow({
                     tabIndex={role === "homeowner" ? 0 : -1}
                     onClick={() => handleRoleChange("homeowner")}
                     className={cn(
-                      "relative z-10 inline-flex items-center justify-center gap-2 min-h-[40px] px-3 py-1 rounded-[6px] text-[13px] leading-[18px] font-medium transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-carbon-steel",
+                      "relative z-10 inline-flex items-center justify-center gap-2 min-h-[40px] px-2.5 sm:px-3 py-1 rounded-[6px] text-[13px] leading-[18px] font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-carbon-steel",
                       role === "homeowner"
                         ? "text-light-on-surface"
                         : "text-light-on-surface-variant hover:text-light-on-surface",
@@ -1359,7 +1366,7 @@ export default function AuthFlow({
                     tabIndex={role === "craftsman" ? 0 : -1}
                     onClick={() => handleRoleChange("craftsman")}
                     className={cn(
-                      "relative z-10 inline-flex items-center justify-center gap-2 min-h-[40px] px-3 py-1 rounded-[6px] text-[13px] leading-[18px] font-medium transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-carbon-steel",
+                      "relative z-10 inline-flex items-center justify-center gap-2 min-h-[40px] px-2.5 sm:px-3 py-1 rounded-[6px] text-[13px] leading-[18px] font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-carbon-steel",
                       role === "craftsman"
                         ? "text-light-on-surface"
                         : "text-light-on-surface-variant hover:text-light-on-surface",

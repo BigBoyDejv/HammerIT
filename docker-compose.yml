@@ -3,12 +3,12 @@ version: "3.9"
 services:
   db:
     image: postgres:15
-    container_name: hammerit-db
+    container_name: majstruj-db
     restart: always
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: hammerit
+      POSTGRES_DB: majstruj
     ports:
       - "5432:5432"
     volumes:

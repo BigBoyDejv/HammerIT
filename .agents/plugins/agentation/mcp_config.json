@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "agentation": {
+      "command": "npx.cmd",
+      "args": ["-y", "agentation-mcp", "server"]
+    }
+  }
+}
+

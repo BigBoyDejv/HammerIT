@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import AgentationWrapper from "./components/AgentationWrapper";
+import ServiceWorkerReset from "./components/ServiceWorkerReset";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   variable: "--font-plus-jakarta-sans",
@@ -50,6 +51,7 @@ export default function RootLayout({
     >
       <body className="min-h-full bg-carbon-steel text-light-on-surface font-body selection:bg-craft-amber selection:text-on-craft-amber">
         {children}
+        <ServiceWorkerReset />
         <AgentationWrapper />
       </body>
     </html>

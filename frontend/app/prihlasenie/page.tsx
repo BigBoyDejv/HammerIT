@@ -7,7 +7,12 @@ export const metadata: Metadata = {
 };
 
 type PageProps = {
-  searchParams: Promise<{ role?: string; craft?: string }>;
+  searchParams: Promise<{
+    role?: string;
+    craft?: string;
+    next?: string;
+    error?: string;
+  }>;
 };
 
 export default async function PrihlaseniePage({ searchParams }: PageProps) {
@@ -20,6 +25,8 @@ export default async function PrihlaseniePage({ searchParams }: PageProps) {
       initialMode="login"
       initialRole={initialRole}
       initialCraft={params.craft}
+      initialNext={params.next}
+      initialError={params.error}
     />
   );
 }

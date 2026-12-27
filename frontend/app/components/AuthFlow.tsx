@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
+import { createClient } from "@/utils/supabase/client";
 import {
   AppleLogo,
   ArrowLeftIcon,
@@ -21,6 +23,8 @@ type AuthFlowProps = {
   initialMode: AuthMode;
   initialRole?: UserRole;
   initialCraft?: string;
+  initialNext?: string;
+  initialError?: string;
 };
 
 type Spark = {
@@ -168,7 +172,14 @@ export default function AuthFlow({
   initialMode,
   initialRole = "homeowner",
   initialCraft,
+  initialNext,
+  initialError,
 }: AuthFlowProps) {
+  const router = useRouter();
+  const safeNextPath =
+    initialNext && initialNext.startsWith("/") && !initialNext.startsWith("//")
+      ? initialNext
+      : "/dashboard";
   const [phase, setPhase] = useState<"splash" | "ready">("splash");
   const [splashKey, setSplashKey] = useState(0);
   const [mode, setMode] = useState<AuthMode>(initialMode);
@@ -183,7 +194,12 @@ export default function AuthFlow({
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(
+    initialError === "confirm"
+      ? "Odkaz na potvrdenie vypršal alebo je neplatný. Skúste to prosím znova."
+      : null,
+  );
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const sparkCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -774,17 +790,57 @@ export default function AuthFlow({
   function handleSocialClick(provider: "Apple" | "Google") {
     setErrorMessage(null);
     setStatusMessage(
-      `Prihlásenie cez ${provider} bude aktivované v ďalšej fáze po napojení API.`,
+      `Prihlásenie cez ${provider} zatiaľ nie je aktivované. Použite prosím e-mail a heslo.`,
     );
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleForgotPassword() {
+    setErrorMessage(null);
+    setStatusMessage(null);
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setErrorMessage(
+        "Zadajte najprv svoj e-mail do poľa vyššie a kliknite na Zabudnuté heslo znova.",
+      );
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.resetPasswordForEmail(
+        trimmedEmail,
+        {
+          redirectTo: `${window.location.origin}/auth/confirm?next=/dashboard`,
+        },
+      );
+      if (error) {
+        setErrorMessage(
+          "Nepodarilo sa odoslať e-mail na obnovu hesla. Skúste to prosím neskôr.",
+        );
+        return;
+      }
+      setStatusMessage(
+        "Ak účet existuje, poslali sme vám e-mail s odkazom na obnovu hesla.",
+      );
+    } catch {
+      setErrorMessage(
+        "Nastala neočakávaná chyba pri obnove hesla. Skúste to prosím znova.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
     setStatusMessage(null);
 
     const trimmedEmail = email.trim();
-    if (isRegister && fullName.trim().length < 2) {
+    const trimmedName = fullName.trim();
+    if (isRegister && trimmedName.length < 2) {
       setErrorMessage("Zadajte prosím svoje meno a priezvisko.");
       return;
     }
@@ -810,12 +866,117 @@ export default function AuthFlow({
       }
     }
 
-    const roleText = role === "craftsman" ? "remeselník" : "zákazník";
-    setStatusMessage(
-      isRegister
-        ? `Formulár je pripravený (${roleText}). Registrácia na backend sa dopojí vo Fáze 2.`
-        : `Formulár je pripravený (${roleText}). Prihlásenie cez backend API sa dopojí vo Fáze 2.`,
-    );
+    const dbRole = role === "craftsman" ? "craftsman" : "client";
+    setIsSubmitting(true);
+
+    try {
+      const supabase = createClient();
+
+      if (!isRegister) {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: trimmedEmail,
+          password,
+        });
+
+        if (error) {
+          const msg = error.message.toLowerCase();
+          if (msg.includes("invalid login credentials")) {
+            setErrorMessage("Nesprávny e-mail alebo heslo.");
+          } else if (msg.includes("email not confirmed")) {
+            setErrorMessage("Potvrďte prosím svoju e-mailovú adresu.");
+          } else if (msg.includes("too many requests") || error.status === 429) {
+            setErrorMessage("Príliš veľa pokusov. Skúste to znova o chvíľu.");
+          } else {
+            setErrorMessage(
+              "Prihlásenie sa nepodarilo. Skontrolujte údaje a skúste znova.",
+            );
+          }
+          return;
+        }
+
+        router.replace(safeNextPath);
+        router.refresh();
+        return;
+      }
+
+      const { data, error } = await supabase.auth.signUp({
+        email: trimmedEmail,
+        password,
+        options: {
+          data: {
+            full_name: trimmedName,
+            role: dbRole,
+          },
+        },
+      });
+
+      if (error) {
+        const msg = error.message.toLowerCase();
+        if (msg.includes("already registered")) {
+          setErrorMessage(
+            "Účet s týmto e-mailom už existuje. Skúste sa prihlásiť.",
+          );
+        } else if (msg.includes("password")) {
+          setErrorMessage(
+            "Heslo nespĺňa bezpečnostné požiadavky (aspoň 6 znakov).",
+          );
+        } else if (msg.includes("too many requests") || error.status === 429) {
+          setErrorMessage("Príliš veľa pokusov. Skúste to znova o chvíľu.");
+        } else {
+          setErrorMessage("Registrácia sa nepodarila. Skúste to prosím znova.");
+        }
+        return;
+      }
+
+      if (data.user && data.session) {
+        const { error: profileError } = await supabase.from("profiles").upsert(
+          {
+            id: data.user.id,
+            email: trimmedEmail,
+            full_name: trimmedName,
+            role: dbRole,
+          },
+          { onConflict: "id" },
+        );
+
+        if (profileError) {
+          setErrorMessage(
+            "Účet bol vytvorený, ale profil sa nepodarilo uložiť. Skúste sa prihlásiť.",
+          );
+          return;
+        }
+
+        if (dbRole === "craftsman") {
+          await supabase.from("craftsman_profiles").upsert(
+            {
+              user_id: data.user.id,
+              specialization: initialCraft ? [initialCraft] : [],
+              years_experience: 0,
+              verified: false,
+              rating_avg: 0,
+              total_jobs: 0,
+            },
+            { onConflict: "user_id" },
+          );
+        }
+
+        router.replace("/dashboard");
+        router.refresh();
+        return;
+      }
+
+      if (data.user && !data.session) {
+        setStatusMessage(
+          "Účet bol vytvorený. Skontrolujte e-mail a potvrďte registráciu.",
+        );
+      }
+    } catch {
+      setErrorMessage(
+        "Nastala neočakávaná chyba pri komunikácii so serverom. Skúste to znova.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   const initialModeP = isRegister ? 1 : 0;
@@ -1534,13 +1695,9 @@ export default function AuthFlow({
                       <button
                         type="button"
                         tabIndex={isRegister ? -1 : 0}
-                        onClick={() => {
-                          setErrorMessage(null);
-                          setStatusMessage(
-                            "Obnova hesla bude dostupná po napojení na e-mailovú službu vo Fáze 2.",
-                          );
-                        }}
-                        className="text-[13px] leading-[18px] font-medium text-light-on-surface hover:text-craft-amber transition-colors duration-150 py-1 cursor-pointer"
+                        disabled={isSubmitting}
+                        onClick={handleForgotPassword}
+                        className="text-[13px] leading-[18px] font-medium text-light-on-surface hover:text-craft-amber transition-colors duration-150 py-1 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                       >
                         Zabudnuté heslo?
                       </button>
@@ -1647,7 +1804,8 @@ export default function AuthFlow({
                 {/* Primary Craft Amber CTA with metallic sheen */}
                 <button
                   type="submit"
-                  className="hi-btn-sheen relative overflow-hidden w-full inline-flex items-center justify-center min-h-[48px] px-6 py-2 rounded-[8px] bg-craft-amber text-on-craft-amber text-[15px] leading-[20px] font-semibold transition-opacity duration-150 hover:opacity-95 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-carbon-steel focus-visible:ring-offset-2 cursor-pointer"
+                  disabled={isSubmitting}
+                  className="hi-btn-sheen relative overflow-hidden w-full inline-flex items-center justify-center min-h-[48px] px-6 py-2 rounded-[8px] bg-craft-amber text-on-craft-amber text-[15px] leading-[20px] font-semibold transition-opacity duration-150 hover:opacity-95 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-carbon-steel focus-visible:ring-offset-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
                 >
                   <span
                     aria-hidden="true"
@@ -1661,11 +1819,15 @@ export default function AuthFlow({
                     />
                   )}
                   <span className="relative z-10">
-                    {isRegister
-                      ? role === "craftsman"
-                        ? "Vytvoriť účet remeselníka"
-                        : "Vytvoriť účet zákazníka"
-                      : "Prihlásiť sa"}
+                    {isSubmitting
+                      ? isRegister
+                        ? "Vytváram účet…"
+                        : "Prihlasujem…"
+                      : isRegister
+                        ? role === "craftsman"
+                          ? "Vytvoriť účet remeselníka"
+                          : "Vytvoriť účet zákazníka"
+                        : "Prihlásiť sa"}
                   </span>
                 </button>
               </form>
